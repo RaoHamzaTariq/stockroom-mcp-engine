@@ -1,0 +1,15 @@
+[
+  { "orgId": "personal-blA0bMiSDqmaMzYQt60a6Tx8Fn6f4iMZ", "question": "What discount can a new customer get on their first order?", "expectedDoc": "discounts.md", "expectedLine": 1, "abstain": false },
+  { "orgId": "personal-blA0bMiSDqmaMzYQt60a6Tx8Fn6f4iMZ", "question": "Is there a volume discount for orders over $5,000?", "expectedDoc": "discounts.md", "expectedLine": 2, "abstain": false },
+  { "orgId": "personal-blA0bMiSDqmaMzYQt60a6Tx8Fn6f4iMZ", "question": "Who approves discounts above 15%?", "expectedDoc": "discounts.md", "expectedLine": 3, "abstain": false },
+  { "orgId": "personal-blA0bMiSDqmaMzYQt60a6Tx8Fn6f4iMZ", "question": "What is the return policy for opened items?", "expectedDoc": "returns.md", "expectedLine": 2, "abstain": false },
+  { "orgId": "personal-blA0bMiSDqmaMzYQt60a6Tx8Fn6f4iMZ", "question": "What are the standard payment terms?", "expectedDoc": "credit.md", "expectedLine": 1, "abstain": false },
+  { "orgId": "personal-blA0bMiSDqmaMzYQt60a6Tx8Fn6f4iMZ", "question": "What is our dress code for warehouse staff?", "expectedDoc": null, "expectedLine": null, "abstain": true },
+
+  { "orgId": "personal-yPZY7UUowVBGO34bfYxwbRn8vhlOmqGw", "question": "What discount can a new customer get on their first order?", "expectedDoc": "discounts.md", "expectedLine": 1, "abstain": false },
+  { "orgId": "personal-yPZY7UUowVBGO34bfYxwbRn8vhlOmqGw", "question": "Is there a volume discount for orders over $10,000?", "expectedDoc": "discounts.md", "expectedLine": 2, "abstain": false },
+  { "orgId": "personal-yPZY7UUowVBGO34bfYxwbRn8vhlOmqGw", "question": "How many days do we have to return items?", "expectedDoc": "returns.md", "expectedLine": 1, "abstain": false },
+  { "orgId": "personal-yPZY7UUowVBGO34bfYxwbRn8vhlOmqGw", "question": "Do returned items need original packaging?", "expectedDoc": "returns.md", "expectedLine": 1, "abstain": false },
+  { "orgId": "personal-yPZY7UUowVBGO34bfYxwbRn8vhlOmqGw", "question": "Can I give a 20% discount to a first-time buyer?", "expectedDoc": "discounts.md", "expectedLine": 1, "abstain": false },
+  { "orgId": "personal-yPZY7UUowVBGO34bfYxwbRn8vhlOmqGw", "question": "What is our holiday PTO schedule?", "expectedDoc": null, "expectedLine": null, "abstain": true }
+]
