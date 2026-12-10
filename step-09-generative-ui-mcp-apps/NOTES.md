@@ -1,98 +1,55 @@
-# Step 08: Search by Meaning with pgvector (Answers That Cite or Abstain)
+# Step 09: Generative UI with MCP Apps
 
-**Deployed MCP Server URL:** `https://learn-mcp-step-08.raohamza6767.workers.dev/mcp`  
-**Auth Database:** Cloudflare D1 (`learn-mcp-step-08-auth`, Better Auth + Organizations)  
-**Business & Vector Database:** Neon Postgres (`step-08` database on general branch) via Cloudflare Hyperdrive (`HYPERDRIVE`)  
-**Embeddings Model:** Cloudflare Workers AI `@cf/baai/bge-m3` (1,024 dimensions)  
+**Deployed MCP Server URL:** `https://learn-mcp-step-09.raohamza6767.workers.dev/mcp`  
+**Auth Database:** Cloudflare D1 (`learn-mcp-step-09-auth`, Better Auth + Organizations)  
+**Business Database:** Neon Postgres (`step-09` database on general branch) via Cloudflare Hyperdrive (`HYPERDRIVE`, query caching OFF)  
+**UI Standard:** MCP Apps (`@modelcontextprotocol/ext-apps`) + React 19 + Vite (`vite-plugin-singlefile`)  
 **Per-Company Settings Store:** Cloudflare Workers KV (`SETTINGS`)
 
 ---
 
 ## 1. Executive Summary
-Step 08 adds **semantic search (search by meaning)** directly inside Neon Postgres using the `pgvector` extension. Rather than standing up a separate vector database (which would duplicate data and require a second tenancy/security layer), policy documents, passages, and product embeddings live in the same Postgres database under the exact same `FORCE ROW LEVEL SECURITY` and `forTenant` transaction isolation built in Steps 06–07.
+Step 09 gives the Stockroom MCP server an interactive user interface inside **Claude** and **ChatGPT** using **MCP Apps**—the open MCP extension for UI. Rather than using client-specific APIs (such as `window.openai`) or building a separate web app, the server registers self-contained React/HTML/CSS bundles as `ui://` resources and links tools to them via `_meta.ui.resourceUri`.
 
-Every answer returned by `search_sales_policy` **cites** its source (`doc_id` and `line_no`), and **abstains** (`abstained: true`) when no passage clears the similarity threshold (`0.25`), preventing confident hallucinations on uncovered topics.
-
----
-
-## 2. Schema & pgvector Design (`db/migrations/006_pgvector_policies.sql`)
-- **Extension:** `CREATE EXTENSION IF NOT EXISTS vector;`
-- **`public.policy_documents`:**
-  - Composite primary key `(org_id, doc_id)`
-  - Stores `title` and `updated_at`
-- **`public.policy_passages`:**
-  - Composite primary key `(org_id, doc_id, line_no)`
-  - Composite foreign key `(org_id, doc_id)` referencing `policy_documents` (`ON DELETE CASCADE`)
-  - `text TEXT NOT NULL` — one rule per row
-  - `embedding vector(1024) NOT NULL` — matches `@cf/baai/bge-m3` output dimensions
-- **`public.products`:**
-  - Extended with `description TEXT` and `embedding vector(1024)` for semantic product discovery (`find_products`).
-- **Row-Level Security:**
-  - `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` on `policy_documents` and `policy_passages`.
-  - `USING (org_id = current_setting('app.tenant_id', true))` and matching `WITH CHECK`.
-  - `mcp_connector` granted `SELECT, INSERT, UPDATE, DELETE`; `TRUNCATE` revoked from `mcp_connector` and `PUBLIC`.
+Every UI-linked tool also returns a concise text summary and `structuredContent` so non-UI clients or fallback views still receive a complete, useful answer.
 
 ---
 
-## 3. Embeddings & Deterministic Test Embedder (`src/embedder.ts`)
-- **Production (`env.AI`):** Calls `env.AI.run("@cf/baai/bge-m3", { text: [text] })` and validates that the returned vector has exactly `1024` dimensions.
-- **Offline / CI (`deterministicTestEmbed`):** Maps normalized word tokens into a unit-length 1,024-dimensional vector using FNV-1a hashing so unit tests, `db/embed-policies.mjs`, and `evals/run-retrieval.mjs` run deterministically without network calls.
+## 2. Widget Build & Bundling (`widgets/build.mjs`)
+- **Sandboxed Iframe Requirement:** Hosts render MCP Apps inside a sandboxed iframe that blocks external CDN `<script>` tags.
+- **Single-File Output:** `npm run build:widgets` runs Vite with `@vitejs/plugin-react` and `vite-plugin-singlefile` to compile each widget (`orders-table.html`, `sales-chart.html`, `order-form.html`) into a self-contained HTML string exported from `src/widget-bundles.ts`.
+- **Pre-Deploy Hook:** `npm run deploy` runs `npm run build:widgets && wrangler deploy` so deployed Workers always serve the latest widget bundles.
 
 ---
 
-## 4. MCP Tools (`src/policy-tools.ts`)
+## 3. UI Resources & Linked Tools (`src/sales-tools.ts`)
 
-### 4.1 `search_sales_policy` (`readOnlyHint: true`)
-1. Embeds `question` into a 1,024-d vector.
-2. Runs inside `forTenant(env, tenant, ...)` ordered by cosine distance (`embedding <=> $2::vector ASC LIMIT 3`).
-3. Computes `similarity = 1 - (embedding <=> $2::vector)`.
-4. **Cite or Abstain:**
-   - If `topSimilarity < 0.25` (or 0 rows), returns `{ abstained: true, message: "No policy passage was close enough..." }`.
-   - Otherwise returns up to 3 passages with `doc_id`, `line_no`, `text`, and `similarity`.
+### 3.1 `ui://orders-table` ← `list_orders` (`readOnlyHint: true`)
+- Renders an interactive **OrdersTable** (`widgets/orders-table.tsx`) showing `order_id`, `order_date`, `customer_name`, and `order_total` scoped to `tenant.orgId`.
+- Supports cursor pagination: clicking **Load more** calls `app.callServerTool({ name: "list_orders", arguments: { cursor, limit: 20 } })` through the host as the signed-in user.
 
-### 4.2 `find_products` (`readOnlyHint: true`)
-- Embeds `query` and searches `public.products` by cosine distance (with an `ILIKE` fallback for products without embeddings yet), scoped to `tenant.orgId`.
+### 3.2 `ui://sales-chart` ← `get_sales_summary` (`readOnlyHint: true`)
+- Renders an accessible **SalesChart** (`widgets/sales-chart.tsx`) horizontal bar chart grouped by `month`, `product`, or `customer`, using ARIA `progressbar` attributes and tabular numerals.
 
-### 4.3 `add_policy_document` (Admin / Owner only)
-- Enforces `tenant.role === "admin" || tenant.role === "owner"`.
-- Splits `content` into one passage per non-empty line, embeds each line via `embedText(env, line)`, and replaces the previous version of `(org_id, doc_id)` inside a single `forTenant` transaction.
+### 3.3 `ui://order-form` ← `show_order_form` (`readOnlyHint: true`)
+- Opens an interactive **OrderForm** (`widgets/order-form.tsx`) with dynamic line items (`product_id`, `quantity`).
+- Submitting the form calls `app.callServerTool({ name: "create_order", arguments: ... })` through the host, enforcing server-side validation, tenant context, and `FORCE ROW LEVEL SECURITY`.
 
 ---
 
-## 5. Real-World Scenarios & Edge Cases
-
-### Scenario A: Paraphrased Policy Question (Citation)
-- **User asks:** *"Can I give a 15% discount to a new customer?"*
-- **Behaviour:** `search_sales_policy` finds `discounts.md` line 1 (10% max for Company A; 20% max for Company B) and line 3 (15%+ requires Sales Director approval), returning exact `doc_id` + `line_no` citations.
-
-### Scenario B: Uncovered Topic (Abstention)
-- **User asks:** *"What is our dress code for warehouse staff?"*
-- **Behaviour:** Top cosine similarity is below `0.25`, so `search_sales_policy` returns `abstained: true`, instructing the model to state that the policies do not cover this topic rather than guessing.
-
-### Scenario C: Cross-Tenant Policy Isolation
-- **Setup:** Company A (`personal-q9Rr8uvQpq9zFAeYBCGyRi1MLILkKjr3`) has a 10% new-customer discount limit; Company B (`personal-Tw4lKDMmLDmvh0YbmctRP7kHHGWFm0W8`) has a 20% limit.
-- **Behaviour:** Both companies ask the exact same question; `forTenant` + `FORCE RLS` ensures each company only sees its own policy passages.
-
-### Scenario D: Exact Codes vs Meaning
-- **Trade-off:** Embeddings excel at paraphrased questions, whereas exact SKUs or product codes (`PROD-01`) can be missed by pure vector search—handled in `find_products` via `ILIKE` fallback alongside vector similarity.
+## 4. Security, Theming & Accessibility (`widgets/shared.css`)
+- **XSS Prevention:** All untrusted database values (`customer_name`, `order_id`) are rendered as React text—never `innerHTML`.
+- **Host Theming:** Uses host CSS variables (`--color-background-primary`, `--color-text-primary`, `--color-accent-primary`, etc.) with light/dark `prefers-color-scheme` fallbacks.
+- **Impeccable Craft Polish:** Tabular numerals (`.tabular`), `.data-table` hover states, keyboard `:focus-visible` outlines, custom scrollbars, and accessible error/success banners.
 
 ---
 
-## 6. Retrieval Evaluation (`evals/retrieval.json` & `evals/run-retrieval.mjs`)
-- **Dataset:** 12 curated questions (6 per company: 5 expected to hit a specific `doc_id` + `line_no` in top 3, and 1 expected to `abstain`).
-- **Command:** `npm run eval:retrieval`
-- **Gate:** Exits with code `1` if any expected citation is missed or any out-of-scope question fails to abstain.
+## 5. Real-World Scenarios & Client Verification
 
----
+### Scenario A: Cross-Tenant Isolation in ChatGPT & Claude
+- **Setup:** Seeded Company A (`personal-KyZEo4t3jolUUCAypBDqipVYRp9a1heN`, ChatGPT) and Company B (`personal-qd4nyE2tBARCAoOtFWJ77xvPpRso0Lpm`, Claude) in Neon `step-09`.
+- **Behaviour:** Both **ChatGPT** and **Claude** connected to `https://learn-mcp-step-09.raohamza6767.workers.dev/mcp` and rendered `OrdersTable` and `SalesChart` inline with each account's isolated company data.
 
-## Step 09: Generative UI with MCP Apps
-
-### What Was Built
-- Self-contained React widgets (`OrdersTable`, `SalesChart`, `OrderForm`) bundled with Vite + `vite-plugin-singlefile` into `src/widget-bundles.ts`.
-- Registered `ui://orders-table`, `ui://sales-chart`, and `ui://order-form` resources via `registerAppResource` and linked `list_orders`, `get_sales_summary`, and `show_order_form` via `registerAppTool`.
-- Returned both concise text summaries and `structuredContent` for non-UI fallback.
-- Verified multi-tenant isolation using two separate accounts (`raohamza6767@gmail.com` / `personal-KyZEo4t3jolUUCAypBDqipVYRp9a1heN` and `aiwithbuddy60@gmail.com` / `personal-qd4nyE2tBARCAoOtFWJ77xvPpRso0Lpm`).
-
-### Client Portability Observations (Claude vs. ChatGPT)
-- **ChatGPT:** Rendered the interactive `OrdersTable` and `SalesChart` widgets inline in chat.
-- **Claude (claude.ai web):** Connected and called `get_sales_summary` (`Sales summary grouped by month (12 groups)`), but did not render the `ui://` iframe inline—falling back cleanly to the tool's text summary.
+### Scenario B: Hyperdrive & Org ID Troubleshooting
+- **Hyperdrive:** Initially `wrangler.jsonc` pointed to Step 08's Hyperdrive ID, returning 0 rows until a dedicated `learn-mcp-step-09-db` Hyperdrive config (`--caching-disabled=true`) was created and deployed.
+- **Org IDs:** `resolveTenantContext` defaults each user to `personal-<user_id>`, so seeding those exact IDs in Neon populated both accounts immediately.
