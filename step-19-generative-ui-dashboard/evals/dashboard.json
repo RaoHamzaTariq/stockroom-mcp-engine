@@ -1,0 +1,9 @@
+[
+  { "id": 1, "prompt": "How did we do this year? Show KPIs, monthly chart, and recent orders.", "expectedTool": "compose_dashboard", "expectedWidget": "ui://sales-dashboard" },
+  { "id": 2, "prompt": "Give me an executive overview of revenue and top products.", "expectedTool": "compose_dashboard", "expectedWidget": "ui://sales-dashboard" },
+  { "id": 3, "prompt": "Show our KPIs and any active draft order I have.", "expectedTool": "compose_dashboard", "expectedWidget": "ui://sales-dashboard" },
+  { "id": 4, "prompt": "Show me our recent orders", "expectedTool": "list_orders", "expectedWidget": "ui://orders-table" },
+  { "id": 5, "prompt": "Show me a sales chart by month", "expectedTool": "get_sales_summary", "expectedWidget": "ui://sales-chart" },
+  { "id": 6, "prompt": "Open the order form so I can place an order", "expectedTool": "show_order_form", "expectedWidget": "ui://order-form" },
+  { "id": 7, "prompt": "Generate our 2026 annual sales report task", "expectedTool": "generate_sales_report", "expectedWidget": "ui://task-status" }
+]

@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import { forTenant, type DbClient } from "../db/db";
 
 export type StockroomEventType = "order.created" | "sales.threshold_reached";
