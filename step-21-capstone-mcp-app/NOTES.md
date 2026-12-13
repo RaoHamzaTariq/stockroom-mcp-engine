@@ -99,3 +99,7 @@
 10. **Stripe Checkout Form**  
     Stripe Test Mode checkout session triggered by `create_checkout_session` to upgrade the company plan.  
     ![Stripe checkout form](./screenshots/10-stripe-checkout-form.png)
+
+---
+
+**Status:** Deployed, verified in ChatGPT and Claude with live Stripe Test Mode webhook, and ready for submission (`step-21-done`).
