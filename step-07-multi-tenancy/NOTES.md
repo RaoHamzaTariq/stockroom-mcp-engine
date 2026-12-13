@@ -91,3 +91,8 @@ Step 07 transforms the sales MCP server from a single-tenant/RLS prototype into 
   4. `resolveTenantContext` reflects a demoted role (`member`) on the very next call.
   5. `getConnectionString` routes `shared` vs `enterprise` to their respective Hyperdrive bindings.
 - **Live Testing:** Verified company tools, sales tools, and tenant isolation in ChatGPT against `https://learn-mcp-step-07.raohamza6767.workers.dev/mcp`.
+
+---
+
+### Resource Update Note
+- Updated `wrangler.jsonc` Hyperdrive binding from `learn-mcp-step-07-db` to `learn-mcp-step-08-db` (`dd994b9e30d648f9897b6633429e9fe6`) to free a Cloudflare Free-tier Hyperdrive slot for Step 21 (Capstone) while keeping Step 07 functional.
