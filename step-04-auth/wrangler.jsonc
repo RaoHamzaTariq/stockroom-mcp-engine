@@ -15,8 +15,8 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "learn-mcp-step-04-auth",
-			"database_id": "3cc8eb66-f742-4995-9a04-99fa19a0d865"
+			"database_name": "learn-mcp-step-05-auth",
+			"database_id": "cda31bab-d342-4ca9-b3c6-4e85b4bf3e41"
 		}
 	]
 }
