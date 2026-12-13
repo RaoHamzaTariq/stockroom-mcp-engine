@@ -1,0 +1,146 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "stockroom-inventory",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-09",
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "ff92e67611dd4c0aa9538a9e75ed1796"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "stockroom-inventory-auth",
+			"database_id": "f522d4bd-fea4-45fe-bc63-0b86d4c68534"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "USER_STATE", "class_name": "UserState" },
+			{ "name": "COMPANY_BILLING", "class_name": "CompanyBilling" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyBilling"] }
+	],
+	"queues": {
+		"producers": [
+			{ "binding": "ORDER_IMPORTS_QUEUE", "queue": "stockroom-inventory-imports" }
+		],
+		"consumers": [
+			{
+				"queue": "stockroom-inventory-imports",
+				"max_retries": 3,
+				"dead_letter_queue": "stockroom-inventory-imports-dlq"
+			}
+		]
+	},
+	"workflows": [
+		{
+			"name": "stockroom-inventory-po-approval",
+			"binding": "PO_APPROVAL_WORKFLOW",
+			"class_name": "PoApprovalWorkflow"
+		}
+	],
+	// Environments: same D1 and Hyperdrive for now; staging gets its own D1
+	// and Neon branch when it is first deployed (ask before creating those).
+	// Queue and workflow names are per environment because a queue has exactly
+	// one consumer — sharing a name would let staging swallow production jobs.
+	"env": {
+		"staging": {
+			"name": "stockroom-inventory-staging",
+			"ai": { "binding": "AI" },
+			"hyperdrive": [
+				{ "binding": "HYPERDRIVE", "id": "ff92e67611dd4c0aa9538a9e75ed1796" }
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "stockroom-inventory-auth",
+					"database_id": "f522d4bd-fea4-45fe-bc63-0b86d4c68534"
+				}
+			],
+			"durable_objects": {
+				"bindings": [
+					{ "name": "USER_STATE", "class_name": "UserState" },
+					{ "name": "COMPANY_BILLING", "class_name": "CompanyBilling" }
+				]
+			},
+			"migrations": [
+				{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyBilling"] }
+			],
+			"queues": {
+				"producers": [
+					{ "binding": "ORDER_IMPORTS_QUEUE", "queue": "stockroom-inventory-staging-imports" }
+				],
+				"consumers": [
+					{
+						"queue": "stockroom-inventory-staging-imports",
+						"max_retries": 3,
+						"dead_letter_queue": "stockroom-inventory-staging-imports-dlq"
+					}
+				]
+			},
+			"workflows": [
+				{
+					"name": "stockroom-inventory-staging-po-approval",
+					"binding": "PO_APPROVAL_WORKFLOW",
+					"class_name": "PoApprovalWorkflow"
+				}
+			]
+		},
+		"production": {
+			"name": "stockroom-inventory-production",
+			"ai": { "binding": "AI" },
+			"hyperdrive": [
+				{ "binding": "HYPERDRIVE", "id": "ff92e67611dd4c0aa9538a9e75ed1796" }
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "stockroom-inventory-auth",
+					"database_id": "f522d4bd-fea4-45fe-bc63-0b86d4c68534"
+				}
+			],
+			"durable_objects": {
+				"bindings": [
+					{ "name": "USER_STATE", "class_name": "UserState" },
+					{ "name": "COMPANY_BILLING", "class_name": "CompanyBilling" }
+				]
+			},
+			"migrations": [
+				{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyBilling"] }
+			],
+			"queues": {
+				"producers": [
+					{ "binding": "ORDER_IMPORTS_QUEUE", "queue": "stockroom-inventory-production-imports" }
+				],
+				"consumers": [
+					{
+						"queue": "stockroom-inventory-production-imports",
+						"max_retries": 3,
+						"dead_letter_queue": "stockroom-inventory-production-imports-dlq"
+					}
+				]
+			},
+			"workflows": [
+				{
+					"name": "stockroom-inventory-production-po-approval",
+					"binding": "PO_APPROVAL_WORKFLOW",
+					"class_name": "PoApprovalWorkflow"
+				}
+			]
+		}
+	},
+	"observability": {
+		"enabled": true
+	}
+}

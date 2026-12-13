@@ -1,0 +1,14 @@
+# Copy to .dev.vars and fill in. Never commit .dev.vars — it is git-ignored.
+
+# Better Auth: generate with `openssl rand -hex 32`
+BETTER_AUTH_SECRET=
+# Local dev origin; production uses the Worker's own URL (set per environment)
+BETTER_AUTH_URL=http://localhost:8787
+
+# Neon connection string for the stockroom-inventory database
+# (owner role — used only by db/migrate.mjs and db/seed.mjs)
+DATABASE_URL=
+
+# Stripe test-mode keys (checkout + webhook signing secret)
+STRIPE_SECRET_KEY=sk_test_
+STRIPE_WEBHOOK_SECRET=whsec_
